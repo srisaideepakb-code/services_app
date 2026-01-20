@@ -22,7 +22,7 @@ export default function Index() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View className="flex-1 bg-background">
-        {/* FULL-BLEED IMAGE */}
+        {/* IMAGE */}
         <View className="bg-white pt-10">
           <Image
             source={require("../assets/images/delivery.png")}
@@ -31,7 +31,7 @@ export default function Index() {
           />
         </View>
 
-        {/* FORM AREA */}
+        {/* FORM */}
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={insets.bottom}
@@ -43,7 +43,7 @@ export default function Index() {
             contentContainerStyle={{
               paddingBottom: insets.bottom + 24,
             }}
-            className="flex-1 bg-background rounded-t-[48px] -mt-12 px-10 pt-20"
+            className="flex-1 bg-background rounded-t-[48px] -mt-16 px-10 pt-10"
           >
             {/* TITLE */}
             <Text className="text-3xl font-bold text-white text-center">
@@ -56,7 +56,7 @@ export default function Index() {
                 : "Enter your credentials to continue"}
             </Text>
 
-            {/* EMAIL + PASSWORD LOGIN */}
+            {/* EMAIL LOGIN */}
             {!usePhone && (
               <>
                 <Text className="text-muted mb-1">Email</Text>
@@ -76,7 +76,10 @@ export default function Index() {
                   className="bg-input text-white rounded-2xl px-4 py-4 mb-2"
                 />
 
-                <Pressable className="self-end mb-6">
+                <Pressable
+                  className="self-end mb-6"
+                  onPress={() => router.push("/forgot-password")}
+                >
                   <Text className="text-primary font-semibold">
                     Forgot password?
                   </Text>
@@ -120,7 +123,7 @@ export default function Index() {
               </>
             )}
 
-            {/* TOGGLE LOGIN METHOD */}
+            {/* TOGGLE LOGIN */}
             <Pressable
               onPress={() => setUsePhone(!usePhone)}
               className="mb-6"
@@ -141,6 +144,16 @@ export default function Index() {
                 </Text>
               </Pressable>
             </View>
+
+            {/* SKIP BUTTON */}
+            <Pressable
+              onPress={() => router.replace("/(tabs)/home")}
+              className="mt-6"
+            >
+              <Text className="text-muted text-center underline">
+                Skip for now
+              </Text>
+            </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
       </View>
