@@ -13,12 +13,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import BannerList from "@/src/components/BannerList";
+import ItemCard from "@/src/components/ItemCard";
 import ShopCard from "@/src/components/ShopCard";
 import { BANNERS, CATEGORIES, SHOPS } from "@/src/data/homeData";
 
 export default function Home() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const [locationName, setLocationName] = useState("Fetching location...");
   const [loadingLocation, setLoadingLocation] = useState(true);
 
@@ -53,6 +55,19 @@ export default function Home() {
       }
     })();
   }, []);
+
+  const handleShopClick = (shopId: string) => {
+    setSelectedShop(shopId);
+  };
+
+  const handleBackFromShop = () => {
+    setSelectedShop(null);
+  };
+
+  const handleBackFromCategory = () => {
+    setSelectedCategory(null);
+    setSelectedShop(null);
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -125,11 +140,11 @@ export default function Home() {
           </View>
         )}
 
-        {/* SHOPS */}
-        {selectedCategory && (
+        {/* SHOPS LIST */}
+        {selectedCategory && !selectedShop && (
           <View className="px-6 mt-8">
             <Pressable
-              onPress={() => setSelectedCategory(null)}
+              onPress={handleBackFromCategory}
               className="flex-row items-center mb-4"
             >
               <Ionicons name="arrow-back" size={20} color="white" />
@@ -137,12 +152,50 @@ export default function Home() {
             </Pressable>
 
             {SHOPS[selectedCategory]?.map((shop) => (
-              <ShopCard
-                key={shop.id}
-                shop={shop}
-                category={selectedCategory}
-              />
+              <Pressable key={shop.id} onPress={() => handleShopClick(shop.id)}>
+                <ShopCard
+                  shop={shop}
+                  category={selectedCategory}
+                />
+              </Pressable>
             ))}
+          </View>
+        )}
+
+        {/* SHOP ITEMS */}
+        {selectedCategory && selectedShop && (
+          <View className="px-6 mt-8">
+            <Pressable
+              onPress={handleBackFromShop}
+              className="flex-row items-center mb-4"
+            >
+              <Ionicons name="arrow-back" size={20} color="white" />
+              <Text className="text-white ml-2">Back to Shops</Text>
+            </Pressable>
+
+            {/* SHOP DETAILS */}
+            {(() => {
+              const shop = SHOPS[selectedCategory]?.find(s => s.id === selectedShop);
+              if (!shop) return null;
+
+              return (
+                <>
+                  <View className="mb-6">
+                    <Text className="text-white text-2xl font-bold">
+                      {shop.name}
+                    </Text>
+                    <Text className="text-muted mt-1">
+                      {shop.subtitle}
+                    </Text>
+                  </View>
+
+                  {/* ITEMS LIST */}
+                  {shop.items.map((item) => (
+                    <ItemCard key={item.id} item={item} />
+                  ))}
+                </>
+              );
+            })()}
           </View>
         )}
 

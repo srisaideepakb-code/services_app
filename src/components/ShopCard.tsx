@@ -1,8 +1,8 @@
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
 export default function ShopCard({ shop, category }: any) {
   return (
-    <Pressable className="bg-card rounded-3xl mb-6">
+    <View className="bg-card rounded-3xl mb-6">
       {/* IMAGE + CONTENT WRAPPER */}
       <View
         style={{
@@ -37,6 +37,6 @@ export default function ShopCard({ shop, category }: any) {
           </Text>
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
