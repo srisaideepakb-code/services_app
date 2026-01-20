@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -14,12 +15,69 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const ALL_CATEGORIES = [
-  { id: "1", title: "Food", icon: "fast-food-outline" },
-  { id: "2", title: "Groceries", icon: "cart-outline" },
-  { id: "3", title: "Local Shops", icon: "storefront-outline" },
-  { id: "4", title: "Pharmacy", icon: "medkit-outline" },
+/* -------------------- DATA -------------------- */
+
+const CATEGORIES = [
+  { id: "food", title: "Food", icon: "fast-food-outline" },
+  { id: "grocery", title: "Groceries", icon: "cart-outline" },
+  { id: "shops", title: "Local Shops", icon: "storefront-outline" },
+  { id: "pharmacy", title: "Pharmacy", icon: "medkit-outline" },
 ];
+
+const SHOPS: Record<
+  string,
+  {
+    id: string;
+    name: string;
+    subtitle: string;
+    cuisines: string;
+  }[]
+> = {
+  food: [
+    {
+      id: "1",
+      name: "Bheemas Family Dhaba",
+      subtitle: "Biryani • Starters • Tandoori",
+      cuisines: "Biryani, Indian",
+    },
+    {
+      id: "2",
+      name: "Vempa Raju Gari Vantillu",
+      subtitle: "Biryani • Curry",
+      cuisines: "Andhra, Home Food",
+    },
+  ],
+  grocery: [
+    {
+      id: "1",
+      name: "Fresh Mart",
+      subtitle: "Daily essentials",
+      cuisines: "Groceries",
+    },
+    {
+      id: "2",
+      name: "Green Basket",
+      subtitle: "Fruits & Vegetables",
+      cuisines: "Fresh Produce",
+    },
+  ],
+  shops: [
+    {
+      id: "1",
+      name: "City General Store",
+      subtitle: "All household items",
+      cuisines: "General Store",
+    },
+  ],
+  pharmacy: [
+    {
+      id: "1",
+      name: "Apollo Pharmacy",
+      subtitle: "Medicines & healthcare",
+      cuisines: "Pharmacy",
+    },
+  ],
+};
 
 const BANNERS = [
   {
@@ -38,16 +96,15 @@ const BANNERS = [
   },
 ];
 
+/* -------------------- COMPONENT -------------------- */
+
 export default function Home() {
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [locationName, setLocationName] = useState("Fetching location...");
   const [loadingLocation, setLoadingLocation] = useState(true);
 
-  const filteredCategories = ALL_CATEGORIES.filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase())
-  );
-
-  // 📍 GET CURRENT LOCATION (TYPE-SAFE)
+  /* ---------- LOCATION ---------- */
   useEffect(() => {
     (async () => {
       try {
@@ -55,7 +112,7 @@ export default function Home() {
           await Location.requestForegroundPermissionsAsync();
 
         if (status !== "granted") {
-          setLocationName("Location permission denied");
+          setLocationName("Location denied");
           setLoadingLocation(false);
           Alert.alert(
             "Permission required",
@@ -75,18 +132,14 @@ export default function Home() {
 
         if (address.length > 0) {
           const place = address[0];
-
-          // ✅ ONLY TYPED FIELDS
           setLocationName(
             place.city ||
               place.district ||
               place.region ||
               "Your area"
           );
-        } else {
-          setLocationName("Location found");
         }
-      } catch (error) {
+      } catch {
         setLocationName("Unable to fetch location");
       } finally {
         setLoadingLocation(false);
@@ -100,17 +153,10 @@ export default function Home() {
 
         {/* HEADER */}
         <View className="flex-row items-center justify-between px-6 pt-4">
-
-          {/* LOCATION */}
           <View>
             <Text className="text-xs text-muted">Deliver to</Text>
             <View className="flex-row items-center">
-              <Ionicons
-                name="location-outline"
-                size={16}
-                color="white"
-              />
-
+              <Ionicons name="location-outline" size={16} color="white" />
               {loadingLocation ? (
                 <ActivityIndicator
                   size="small"
@@ -125,7 +171,6 @@ export default function Home() {
             </View>
           </View>
 
-          {/* PROFILE → LOGIN */}
           <Pressable
             onPress={() => router.replace("/")}
             className="w-10 h-10 rounded-full bg-input items-center justify-center"
@@ -149,12 +194,12 @@ export default function Home() {
         </View>
 
         {/* BANNERS */}
-        {!search && (
+        {!search && !selectedCategory && (
           <View className="mt-6">
             <FlatList
               data={BANNERS}
-              keyExtractor={(item) => item.id}
               horizontal
+              keyExtractor={(item) => item.id}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: 24 }}
               renderItem={({ item }) => (
@@ -169,12 +214,7 @@ export default function Home() {
                     justifyContent: "space-between",
                   }}
                 >
-                  <Ionicons
-                    name={item.icon as any}
-                    size={30}
-                    color="white"
-                  />
-
+                  <Ionicons name={item.icon as any} size={30} color="white" />
                   <View>
                     <Text className="text-white text-xl font-bold">
                       {item.title}
@@ -190,32 +230,86 @@ export default function Home() {
         )}
 
         {/* CATEGORIES */}
-        <View className="px-6 mt-8">
-          <Text className="text-white text-xl font-bold mb-4">
-            {search ? "Search Results" : "What are you looking for?"}
-          </Text>
+        {!selectedCategory && (
+          <View className="px-6 mt-8">
+            <Text className="text-white text-xl font-bold mb-4">
+              What are you looking for?
+            </Text>
 
-          <View className="flex-row flex-wrap justify-between">
-            {filteredCategories.map((item) => (
-              <Pressable
-                key={item.id}
-                className="w-[48%] bg-card rounded-3xl mb-4 py-6 items-center"
+            <View className="flex-row flex-wrap justify-between">
+              {CATEGORIES.map((item) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setSelectedCategory(item.id)}
+                  className="w-[48%] bg-card rounded-3xl mb-4 py-6 items-center"
+                >
+                  <View className="w-16 h-16 rounded-full bg-input items-center justify-center mb-3">
+                    <Ionicons
+                      name={item.icon as any}
+                      size={30}
+                      color="white"
+                    />
+                  </View>
+                  <Text className="text-white font-semibold">
+                    {item.title}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* SHOPS (SWIGGY STYLE) */}
+        {selectedCategory && (
+          <View className="px-6 mt-8">
+            <Pressable
+              onPress={() => setSelectedCategory(null)}
+              className="mb-4 flex-row items-center"
+            >
+              <Ionicons name="arrow-back" size={20} color="white" />
+              <Text className="text-white ml-2">Back</Text>
+            </Pressable>
+
+            {SHOPS[selectedCategory].map((shop) => (
+              <View
+                key={shop.id}
+                className="bg-card rounded-3xl mb-6 overflow-hidden"
               >
-                <View className="w-16 h-16 rounded-full bg-input items-center justify-center mb-3">
-                  <Ionicons
-                    name={item.icon as any}
-                    size={30}
-                    color="white"
+                {/* IMAGE */}
+                <View className="relative">
+                  <Image
+                    source={{
+                      uri: `https://picsum.photos/600/400?random=${shop.id}`,
+                    }}
+                    className="w-full h-44"
                   />
+
+                  {/* NEW TAG */}
+                  <View className="absolute top-3 left-3 bg-red-600 px-3 py-1 rounded-full">
+                    <Text className="text-white text-xs font-semibold">
+                      New
+                    </Text>
+                  </View>
+
+                  {/* HEART */}
+                  <View className="absolute top-3 right-3 bg-white/90 p-2 rounded-full">
+                    <Ionicons name="heart-outline" size={18} color="#e11d48" />
+                  </View>
                 </View>
 
-                <Text className="text-white font-semibold">
-                  {item.title}
-                </Text>
-              </Pressable>
+                {/* DETAILS */}
+                <View className="p-4">
+                  <Text className="text-white text-lg font-bold">
+                    {shop.name}
+                  </Text>
+                  <Text className="text-muted mt-1">
+                    {shop.subtitle}
+                  </Text>
+                </View>
+              </View>
             ))}
           </View>
-        </View>
+        )}
 
         <View className="h-10" />
       </ScrollView>

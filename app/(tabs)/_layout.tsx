@@ -14,12 +14,24 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: "#dbeafe",
       }}
     >
+      {/* HOME TAB */}
       <Tabs.Screen
         name="home"
         options={{
           title: "Home",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home-outline" size={size} color={color} />
+          ),
+        }}
+      />
+
+      {/* 🔍 SEARCH TAB */}
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: "Search",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="search-outline" size={size} color={color} />
           ),
         }}
       />
