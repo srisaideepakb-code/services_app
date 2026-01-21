@@ -2,6 +2,7 @@ import { useCart } from "@/src/context/cartContext";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function CartBadge() {
   const { getTotalItems } = useCart();
@@ -32,6 +33,8 @@ function CartBadge() {
 }
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets(); // ✅ ADD THIS
+
   return (
     <Tabs
       screenOptions={{
@@ -39,6 +42,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: "#2563EB",
           borderTopWidth: 0,
+          height: 60 + insets.bottom, // ✅ ADD HEIGHT
+          paddingBottom: insets.bottom, // ✅ ADD PADDING
+          paddingTop: 8, // ✅ ADD TOP PADDING
         },
         tabBarActiveTintColor: "#ffffff",
         tabBarInactiveTintColor: "#dbeafe",

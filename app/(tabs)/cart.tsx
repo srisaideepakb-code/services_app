@@ -15,7 +15,7 @@ export default function Cart() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView edges={['top']} className="flex-1 bg-background">
       {/* HEADER */}
       <View className="px-6 pt-4 pb-2 flex-row justify-between items-center">
         <Text className="text-white text-2xl font-bold">Your Cart</Text>
@@ -27,7 +27,6 @@ export default function Cart() {
       </View>
 
       {items.length === 0 ? (
-        // EMPTY CART
         <View className="flex-1 justify-center items-center px-6">
           <Ionicons name="cart-outline" size={80} color="#475569" />
           <Text className="text-white text-xl font-bold mt-4">
@@ -39,12 +38,10 @@ export default function Cart() {
         </View>
       ) : (
         <View className="flex-1">
-          {/* CART ITEMS */}
           <ScrollView className="flex-1 px-6" showsVerticalScrollIndicator={false}>
             {items.map((item) => (
               <View key={item.id} className="bg-card rounded-2xl mb-4 p-3">
                 <View className="flex-row">
-                  {/* IMAGE */}
                   <Image
                     source={{ uri: item.image }}
                     style={{
@@ -55,9 +52,7 @@ export default function Cart() {
                     resizeMode="cover"
                   />
 
-                  {/* CONTENT */}
                   <View className="flex-1 ml-3 justify-between">
-                    {/* NAME & SHOP */}
                     <View>
                       <Text className="text-white text-base font-bold" numberOfLines={1}>
                         {item.name}
@@ -69,13 +64,11 @@ export default function Cart() {
                       )}
                     </View>
 
-                    {/* PRICE & QUANTITY */}
                     <View className="flex-row items-center justify-between">
                       <Text className="text-white text-lg font-bold">
                         ₹{item.price * item.quantity}
                       </Text>
 
-                      {/* QUANTITY CONTROLS */}
                       <View className="flex-row items-center bg-primary rounded-full px-2 py-1">
                         <Pressable 
                           onPress={() => decreaseQuantity(item.id, item.quantity)}
@@ -104,7 +97,6 @@ export default function Cart() {
             <View className="h-32" />
           </ScrollView>
 
-          {/* CHECKOUT BAR */}
           <View 
             style={{
               backgroundColor: "#1e293b",
@@ -113,7 +105,6 @@ export default function Cart() {
             }}
             className="px-6 py-4"
           >
-            {/* TOTAL */}
             <View className="flex-row justify-between items-center mb-3">
               <Text className="text-muted text-base">Total Amount</Text>
               <Text className="text-white text-2xl font-bold">
@@ -121,7 +112,6 @@ export default function Cart() {
               </Text>
             </View>
 
-            {/* CHECKOUT BUTTON */}
             <Pressable className="bg-primary py-4 rounded-2xl">
               <Text className="text-white text-center font-semibold text-lg">
                 Proceed to Checkout

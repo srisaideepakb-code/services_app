@@ -10,7 +10,7 @@ import {
   TextInput,
   View
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BannerList from "@/src/components/BannerList";
 import ItemCard from "@/src/components/ItemCard";
@@ -23,6 +23,7 @@ export default function Home() {
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const [locationName, setLocationName] = useState("Fetching location...");
   const [loadingLocation, setLoadingLocation] = useState(true);
+  const insets = useSafeAreaInsets(); // ✅ ADD THIS
 
   /* LOCATION */
   useEffect(() => {
@@ -70,8 +71,13 @@ export default function Home() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScrollView>
+    <SafeAreaView edges={['top']} className="flex-1 bg-background">
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + 80, // ✅ ADD PADDING FOR TAB BAR
+        }}
+      >
 
         {/* HEADER */}
         <View className="flex-row justify-between px-6 pt-4">
@@ -202,8 +208,6 @@ export default function Home() {
             })()}
           </View>
         )}
-
-        <View className="h-10" />
       </ScrollView>
     </SafeAreaView>
   );
