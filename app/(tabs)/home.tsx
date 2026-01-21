@@ -191,7 +191,11 @@ export default function Home() {
 
                   {/* ITEMS LIST */}
                   {shop.items.map((item) => (
-                    <ItemCard key={item.id} item={item} />
+                    <ItemCard 
+                      key={item.id} 
+                      item={item} 
+                      shopName={shop.name}
+                    />
                   ))}
                 </>
               );

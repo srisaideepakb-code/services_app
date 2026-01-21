@@ -1,5 +1,6 @@
+import { useCart } from "@/src/context/cartContext";
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
 interface ItemCardProps {
@@ -10,14 +11,32 @@ interface ItemCardProps {
     image: string;
     description?: string;
   };
+  shopName?: string;
 }
 
-export default function ItemCard({ item }: ItemCardProps) {
+export default function ItemCard({ item, shopName }: ItemCardProps) {
+  const { items, addItem, updateQuantity } = useCart();
   const [quantity, setQuantity] = useState(0);
 
-  const increaseQuantity = () => setQuantity(quantity + 1);
+  // Sync with cart
+  useEffect(() => {
+    const cartItem = items.find(i => i.id === item.id);
+    setQuantity(cartItem?.quantity || 0);
+  }, [items, item.id]);
+
+  const increaseQuantity = () => {
+    const newQuantity = quantity + 1;
+    if (quantity === 0) {
+      addItem({ ...item, shopName });
+    } else {
+      updateQuantity(item.id, newQuantity);
+    }
+  };
+
   const decreaseQuantity = () => {
-    if (quantity > 0) setQuantity(quantity - 1);
+    if (quantity > 0) {
+      updateQuantity(item.id, quantity - 1);
+    }
   };
 
   return (
@@ -61,14 +80,14 @@ export default function ItemCard({ item }: ItemCardProps) {
               ₹{item.price}
             </Text>
 
-            {/* FIXED SIZE ACTION WRAPPER (MOVED MORE LEFT) */}
+            {/* ACTION BUTTONS */}
             <View
               style={{
                 width: 96,
                 height: 36,
                 justifyContent: "center",
                 alignItems: "center",
-                marginRight: 14, // 👈 slightly more left
+                marginRight: 14,
               }}
             >
               {quantity === 0 ? (
