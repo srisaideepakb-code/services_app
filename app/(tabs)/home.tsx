@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -15,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import BannerList from "@/src/components/BannerList";
 import ItemCard from "@/src/components/ItemCard";
 import ShopCard from "@/src/components/ShopCard";
+import { useAuth } from "@/src/context/authContext";
 import { BANNERS, CATEGORIES, SHOPS } from "@/src/data/homeData";
 
 export default function Home() {
@@ -23,7 +25,9 @@ export default function Home() {
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const [locationName, setLocationName] = useState("Fetching location...");
   const [loadingLocation, setLoadingLocation] = useState(true);
-  const insets = useSafeAreaInsets(); // ✅ ADD THIS
+  const insets = useSafeAreaInsets();
+
+  const { user, logout, isAuthenticated } = useAuth();
 
   /* LOCATION */
   useEffect(() => {
@@ -70,12 +74,34 @@ export default function Home() {
     setSelectedShop(null);
   };
 
+  const handleProfilePress = () => {
+    if (isAuthenticated) {
+      Alert.alert(
+        "Profile",
+        `Logged in as ${user?.fullName || user?.email}`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Logout",
+            style: "destructive",
+            onPress: async () => {
+              await logout();
+              router.replace("/");
+            },
+          },
+        ]
+      );
+    } else {
+      router.replace("/");
+    }
+  };
+
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 80, // ✅ ADD PADDING FOR TAB BAR
+          paddingBottom: insets.bottom + 80,
         }}
       >
 
@@ -96,7 +122,7 @@ export default function Home() {
           </View>
 
           <Pressable
-            onPress={() => router.replace("/")}
+            onPress={handleProfilePress}
             className="w-10 h-10 bg-input rounded-full items-center justify-center"
           >
             <Ionicons name="person-outline" size={22} color="white" />

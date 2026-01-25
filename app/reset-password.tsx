@@ -1,6 +1,9 @@
-import { router } from "expo-router";
+import { authService } from "@/src/api/authService";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -13,16 +16,29 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ResetPassword() {
+  const { email } = useLocalSearchParams();
+  const [otpCode, setOtpCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const insets = useSafeAreaInsets();
 
-  const handleReset = () => {
+  const handleReset = async () => {
     setError("");
 
-    if (!password || !confirmPassword) {
+    if (!otpCode || !password || !confirmPassword) {
       setError("Please fill all fields");
+      return;
+    }
+
+    if (otpCode.length !== 6) {
+      setError("OTP must be 6 digits");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters");
       return;
     }
 
@@ -31,12 +47,27 @@ export default function ResetPassword() {
       return;
     }
 
-    router.replace("/");
+    try {
+      setLoading(true);
+      await authService.resetPassword(email as string, otpCode, password);
+      Alert.alert("Success", "Password reset successful", [
+        {
+          text: "OK",
+          onPress: () => router.replace("/"),
+        },
+      ]);
+    } catch (err: any) {
+      Alert.alert(
+        "Error",
+        err.response?.data?.message || "Failed to reset password"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <View className="flex-1 bg-background">
-      {/* 👇 FULL SCREEN TAP CATCHER */}
       <Pressable
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         onPress={Keyboard.dismiss}
@@ -57,9 +88,7 @@ export default function ResetPassword() {
         >
           {/* BACK */}
           <Pressable onPress={() => router.back()}>
-            <Text className="text-primary font-semibold text-lg">
-              ← Back
-            </Text>
+            <Text className="text-primary font-semibold text-lg">← Back</Text>
           </Pressable>
 
           {/* TITLE */}
@@ -68,15 +97,30 @@ export default function ResetPassword() {
           </Text>
 
           <Text className="text-muted text-center mt-2 mb-10">
-            Create a new password
+            Enter OTP sent to {email}
           </Text>
 
           {/* ERROR */}
           {error ? (
-            <Text className="text-red-500 text-center mb-4">
-              {error}
-            </Text>
+            <Text className="text-red-500 text-center mb-4">{error}</Text>
           ) : null}
+
+          {/* OTP */}
+          <Text className="text-muted mb-1">OTP Code</Text>
+          <TextInput
+            value={otpCode}
+            onChangeText={(text) => {
+              const digitsOnly = text.replace(/[^0-9]/g, "");
+              if (digitsOnly.length <= 6) {
+                setOtpCode(digitsOnly);
+              }
+            }}
+            placeholder="Enter 6-digit OTP"
+            placeholderTextColor="#94a3b8"
+            keyboardType="number-pad"
+            maxLength={6}
+            className="bg-input text-white rounded-2xl px-4 py-4 mb-6"
+          />
 
           {/* NEW PASSWORD */}
           <Text className="text-muted mb-1">New Password</Text>
@@ -104,10 +148,15 @@ export default function ResetPassword() {
           <Pressable
             className="bg-primary py-4 rounded-2xl"
             onPress={handleReset}
+            disabled={loading}
           >
-            <Text className="text-white text-center font-semibold text-lg">
-              Reset Password
-            </Text>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-center font-semibold text-lg">
+                Reset Password
+              </Text>
+            )}
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
