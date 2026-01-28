@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 
 // ⚠️ IMPORTANT: Add the port number (usually 8080 for Spring Boot)
 // Change this to match your backend
-export const API_BASE_URL = 'http://192.168.0.123:8080/api';
+export const API_BASE_URL = 'http://192.168.0.121:8080/api';
 
 // 📝 Alternative URLs based on your setup:
 // ============================================
