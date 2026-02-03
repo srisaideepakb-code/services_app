@@ -1,22 +1,23 @@
-import { useAuth } from "@/src/context/authContext";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   Text,
   TextInput,
-  View
+  TouchableWithoutFeedback,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Index() {
-  const { login, error, clearError } = useAuth();
+  const [userType, setUserType] = useState<"user" | "seller">("user");
   const [usePhone, setUsePhone] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,181 +27,255 @@ export default function Index() {
 
   const handleEmailLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Please fill in all fields");
+      Alert.alert("Error", "Please fill all fields");
       return;
     }
 
+    setLoading(true);
     try {
-      setLoading(true);
-      clearError();
-      await login(email, password);
-      router.replace("/(tabs)/home");
-    } catch (err: any) {
-      Alert.alert("Login Failed", err.message);
+      // TODO: Add API call
+      Alert.alert("Success", `Logged in as ${userType}`);
+      
+      if (userType === "seller") {
+        router.replace("/(seller-tabs)/dashboard");
+      } else {
+        router.replace("/(tabs)/home");
+      }
+    } catch (error: any) {
+      Alert.alert("Login Failed", error.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePhoneLogin = () => {
+  const handlePhoneLogin = async () => {
     if (!phone || phone.length !== 10) {
       Alert.alert("Error", "Please enter a valid 10-digit phone number");
       return;
     }
-    router.push({
-      pathname: "/otp",
-      params: { phoneNumber: phone }
-    });
+
+    setLoading(true);
+    try {
+      // TODO: Add API call
+      Alert.alert("Success", "OTP sent to your phone");
+      router.push({
+        pathname: "/otp",
+        params: { phoneNumber: phone },
+      });
+    } catch (error: any) {
+      Alert.alert("Error", error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <View className="flex-1 bg-background">
-      {/* IMAGE */}
-      <View className="bg-white pt-10">
-        <Image
-          source={require("../assets/images/delivery.png")}
-          resizeMode="contain"
-          className="w-full h-96"
-        />
-      </View>
-
-      {/* FORM */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={insets.bottom}
-        className="flex-1"
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingBottom: insets.bottom + 24,
-          }}
-          className="flex-1 bg-background rounded-t-[48px] -mt-16 px-10 pt-10"
-        >
-          {/* TITLE */}
-          <Text className="text-3xl font-bold text-white text-center">
-            Login
-          </Text>
-
-          <Text className="text-muted text-center mt-1 mb-8">
-            {usePhone
-              ? "Enter your phone number to continue"
-              : "Enter your credentials to continue"}
-          </Text>
-
-          {/* EMAIL LOGIN */}
-          {!usePhone && (
-            <>
-              <Text className="text-muted mb-1">Email</Text>
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                placeholderTextColor="#94a3b8"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                className="bg-input text-white rounded-2xl px-4 py-4 mb-5"
-              />
-
-              <Text className="text-muted mb-1">Password</Text>
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                placeholder="••••••••"
-                placeholderTextColor="#94a3b8"
-                className="bg-input text-white rounded-2xl px-4 py-4 mb-2"
-              />
-
-              <Pressable
-                className="self-end mb-6"
-                onPress={() => router.push("/forgot-password")}
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View className="flex-1 bg-background">
+        {/* USER/SELLER TOGGLE AT TOP */}
+        <View className="bg-background pt-14 px-6 pb-4">
+          <View className="flex-row bg-card rounded-2xl p-1">
+            <Pressable
+              onPress={() => {
+                setUserType("user");
+                setUsePhone(false);
+              }}
+              className={`flex-1 py-3 rounded-xl ${
+                userType === "user" ? "bg-primary" : "bg-transparent"
+              }`}
+            >
+              <Text
+                className={`text-center font-semibold text-base ${
+                  userType === "user" ? "text-white" : "text-muted"
+                }`}
               >
-                <Text className="text-primary font-semibold">
-                  Forgot password?
-                </Text>
-              </Pressable>
+                👤 User
+              </Text>
+            </Pressable>
 
-              <Pressable 
-                className="bg-primary py-4 rounded-2xl mb-6"
-                onPress={handleEmailLogin}
-                disabled={loading}
+            <Pressable
+              onPress={() => {
+                setUserType("seller");
+                setUsePhone(false);
+              }}
+              className={`flex-1 py-3 rounded-xl ${
+                userType === "seller" ? "bg-primary" : "bg-transparent"
+              }`}
+            >
+              <Text
+                className={`text-center font-semibold text-base ${
+                  userType === "seller" ? "text-white" : "text-muted"
+                }`}
               >
-                {loading ? (
-                  <ActivityIndicator color="white" />
-                ) : (
-                  <Text className="text-white text-center font-semibold text-lg">
-                    Login
-                  </Text>
-                )}
-              </Pressable>
-            </>
-          )}
-
-          {/* PHONE LOGIN */}
-          {usePhone && (
-            <>
-              <Text className="text-muted mb-1">Phone Number</Text>
-              <TextInput
-                value={phone}
-                onChangeText={(text) => {
-                  const digitsOnly = text.replace(/[^0-9]/g, "");
-                  if (digitsOnly.length <= 10) {
-                    setPhone(digitsOnly);
-                  }
-                }}
-                placeholder="Enter phone number"
-                placeholderTextColor="#94a3b8"
-                keyboardType="phone-pad"
-                maxLength={10}
-                className="bg-input text-white rounded-2xl px-4 py-4 mb-6"
-              />
-
-              <Pressable
-                className="bg-primary py-4 rounded-2xl mb-6"
-                onPress={handlePhoneLogin}
-              >
-                <Text className="text-white text-center font-semibold text-lg">
-                  Send OTP
-                </Text>
-              </Pressable>
-            </>
-          )}
-
-          {/* TOGGLE LOGIN */}
-          <Pressable
-            onPress={() => setUsePhone(!usePhone)}
-            className="mb-6"
-          >
-            <Text className="text-primary text-center font-semibold text-lg">
-              {usePhone
-                ? "Login with Email & Password"
-                : "Login with Phone & OTP"}
-            </Text>
-          </Pressable>
-
-          {/* SIGN UP */}
-          <View className="flex-row justify-center">
-            <Text className="text-muted mr-1">New user?</Text>
-            <Pressable onPress={() => router.push("/signup")}>
-              <Text className="text-primary font-semibold">
-                Sign up
+                🏪 Seller
               </Text>
             </Pressable>
           </View>
+        </View>
 
-          {/* SKIP BUTTON */}
-          <Pressable
-            onPress={() => router.replace("/(tabs)/home")}
-            className="mt-6"
+        {/* IMAGE */}
+        <View className="bg-white pt-4">
+          <Image
+            source={require("../assets/images/delivery.png")}
+            resizeMode="contain"
+            className="w-full h-80"
+          />
+        </View>
+
+        {/* FORM */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={insets.bottom}
+          className="flex-1"
+        >
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingBottom: insets.bottom + 24,
+            }}
+            className="flex-1 bg-background rounded-t-[48px] -mt-14 px-10 pt-8"
           >
-            <Text className="text-muted text-center underline">
-              Skip for now
+            {/* TITLE */}
+            <Text className="text-3xl font-bold text-white text-center">
+              {userType === "seller" ? "Seller Login" : "Login"}
             </Text>
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+
+            <Text className="text-muted text-center mt-1 mb-6">
+              {usePhone
+                ? "Enter your phone number to continue"
+                : `Enter your ${userType} credentials`}
+            </Text>
+
+            {/* EMAIL LOGIN */}
+            {!usePhone && (
+              <>
+                <Text className="text-muted mb-1">Email</Text>
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="you@example.com"
+                  placeholderTextColor="#94a3b8"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  className="bg-input text-white rounded-2xl px-4 py-4 mb-5"
+                />
+
+                <Text className="text-muted mb-1">Password</Text>
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  placeholder="••••••••"
+                  placeholderTextColor="#94a3b8"
+                  className="bg-input text-white rounded-2xl px-4 py-4 mb-2"
+                />
+
+                <Pressable
+                  className="self-end mb-6"
+                  onPress={() => router.push("/forgot-password")}
+                >
+                  <Text className="text-primary font-semibold">
+                    Forgot password?
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  className="bg-primary py-4 rounded-2xl mb-6"
+                  onPress={handleEmailLogin}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <ActivityIndicator color="white" />
+                  ) : (
+                    <Text className="text-white text-center font-semibold text-lg">
+                      Login as {userType === "seller" ? "Seller" : "User"}
+                    </Text>
+                  )}
+                </Pressable>
+              </>
+            )}
+
+            {/* PHONE LOGIN - Only for Users */}
+            {usePhone && userType === "user" && (
+              <>
+                <Text className="text-muted mb-1">Phone Number</Text>
+                <TextInput
+                  value={phone}
+                  onChangeText={(text) => {
+                    const digitsOnly = text.replace(/[^0-9]/g, "");
+                    if (digitsOnly.length <= 10) {
+                      setPhone(digitsOnly);
+                    }
+                  }}
+                  placeholder="Enter phone number"
+                  placeholderTextColor="#94a3b8"
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  className="bg-input text-white rounded-2xl px-4 py-4 mb-6"
+                />
+
+                <Pressable
+                  className="bg-primary py-4 rounded-2xl mb-6"
+                  onPress={handlePhoneLogin}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <ActivityIndicator color="white" />
+                  ) : (
+                    <Text className="text-white text-center font-semibold text-lg">
+                      Send OTP
+                    </Text>
+                  )}
+                </Pressable>
+              </>
+            )}
+
+            {/* TOGGLE LOGIN - Only for Users */}
+            {userType === "user" && (
+              <Pressable
+                onPress={() => setUsePhone(!usePhone)}
+                className="mb-6"
+              >
+                <Text className="text-primary text-center font-semibold text-lg">
+                  {usePhone
+                    ? "Login with Email & Password"
+                    : "Login with Phone & OTP"}
+                </Text>
+              </Pressable>
+            )}
+
+            {/* SIGN UP */}
+            <View className="flex-row justify-center mb-4">
+              <Text className="text-muted mr-1">
+                New {userType === "seller" ? "seller" : "user"}?
+              </Text>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/signup",
+                    params: { userType },
+                  })
+                }
+              >
+                <Text className="text-primary font-semibold">Sign up</Text>
+              </Pressable>
+            </View>
+
+            {/* SKIP BUTTON - Only for Users */}
+            {userType === "user" && (
+              <Pressable
+                onPress={() => router.replace("/(tabs)/home")}
+                className="mt-2"
+              >
+                <Text className="text-muted text-center underline">
+                  Skip for now
+                </Text>
+              </Pressable>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    </TouchableWithoutFeedback>
   );
 }
