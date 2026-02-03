@@ -1,3 +1,4 @@
+import { useAuth } from "@/src/context/authContext";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -15,6 +16,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 export default function Signup() {
   const params = useLocalSearchParams<{ userType?: string }>();
+  const { register } = useAuth();
+  
   const [userType, setUserType] = useState<"user" | "seller">(
     (params.userType as "user" | "seller") || "user"
   );
@@ -39,8 +42,19 @@ export default function Signup() {
       return;
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert("Error", "Please enter a valid email address");
+      return;
+    }
+
     if (phoneNumber.length !== 10) {
       Alert.alert("Error", "Phone number must be 10 digits");
+      return;
+    }
+
+    if (password.length < 6) {
+      Alert.alert("Error", "Password must be at least 6 characters");
       return;
     }
 
@@ -51,9 +65,20 @@ export default function Signup() {
 
     setLoading(true);
     try {
-      // TODO: Add API call
+      // Call the register function from authContext
+      await register(
+        fullName,
+        email,
+        phoneNumber,
+        password,
+        userType.toUpperCase(), // "USER" or "SELLER"
+        userType === "seller" ? businessName : undefined,
+        userType === "seller" ? businessAddress : undefined
+      );
+
       Alert.alert("Success", `${userType} account created successfully!`);
       
+      // Navigate to appropriate screen
       if (userType === "seller") {
         router.replace("/(seller-tabs)/dashboard");
       } else {

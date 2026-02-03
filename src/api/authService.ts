@@ -10,6 +10,9 @@ export interface RegisterRequest {
   email: string;
   phoneNumber: string;
   password: string;
+  role?: string; // "USER" or "SELLER"
+  businessName?: string; // Required for sellers
+  businessAddress?: string; // Required for sellers
 }
 
 export interface LoginRequest {
@@ -28,6 +31,8 @@ export interface AuthResponse {
     role: string;
     isEmailVerified: boolean;
     isPhoneVerified: boolean;
+    businessName?: string;
+    businessAddress?: string;
   };
 }
 
@@ -42,13 +47,20 @@ export interface OtpResponse {
 
 export const authService = {
   /**
-   * Register a new user
+   * Register a new user or seller
    */
   register: async (data: RegisterRequest): Promise<AuthResponse> => {
     try {
-      console.log('📝 Registering user:', data.email);
+      console.log('🔐 Registering user:', data.email);
+      console.log('👤 Role:', data.role || 'USER');
+      
+      if (data.role === 'SELLER') {
+        console.log('🏪 Business Name:', data.businessName);
+      }
+      
       const response = await api.post('/auth/register', data);
       console.log('✅ Registration successful');
+      console.log('📋 User data:', response.data.user);
       return response.data;
     } catch (error) {
       console.error('❌ Registration failed:', error);
@@ -64,6 +76,7 @@ export const authService = {
       console.log('🔐 Logging in user:', data.email);
       const response = await api.post('/auth/login', data);
       console.log('✅ Login successful');
+      console.log('👤 User role:', response.data.user.role);
       return response.data;
     } catch (error) {
       console.error('❌ Login failed:', error);

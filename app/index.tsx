@@ -1,3 +1,4 @@
+import { useAuth } from "@/src/context/authContext";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -17,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Index() {
+  const { login, loginWithPhone } = useAuth();
   const [userType, setUserType] = useState<"user" | "seller">("user");
   const [usePhone, setUsePhone] = useState(false);
   const [email, setEmail] = useState("");
@@ -33,10 +35,10 @@ export default function Index() {
 
     setLoading(true);
     try {
-      // TODO: Add API call
-      Alert.alert("Success", `Logged in as ${userType}`);
+      const response = await login(email, password);
       
-      if (userType === "seller") {
+      // Check user role and navigate accordingly
+      if (response.user.role === "SELLER") {
         router.replace("/(seller-tabs)/dashboard");
       } else {
         router.replace("/(tabs)/home");
@@ -56,7 +58,10 @@ export default function Index() {
 
     setLoading(true);
     try {
-      // TODO: Add API call
+      // Send OTP
+      const authService = await import("@/src/api/authService");
+      await authService.authService.sendPhoneOtp(phone);
+      
       Alert.alert("Success", "OTP sent to your phone");
       router.push({
         pathname: "/otp",

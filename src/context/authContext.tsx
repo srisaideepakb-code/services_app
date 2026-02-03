@@ -11,14 +11,24 @@ interface User {
   role: string;
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
+  businessName?: string;
+  businessAddress?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (fullName: string, email: string, phoneNumber: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthResponse>;
+  register: (
+    fullName: string,
+    email: string,
+    phoneNumber: string,
+    password: string,
+    role?: string,
+    businessName?: string,
+    businessAddress?: string
+  ) => Promise<void>;
   loginWithPhone: (phoneNumber: string, otpCode: string) => Promise<void>;
   logout: () => Promise<void>;
   error: string | null;
@@ -45,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userJson && token) {
         const userData = JSON.parse(userJson);
         setUser(userData);
-        console.log('✅ User loaded:', userData.email);
+        console.log('✅ User loaded:', userData.email, 'Role:', userData.role);
       } else {
         console.log('ℹ️ No user found in storage');
       }
@@ -64,21 +74,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await SecureStore.setItemAsync('user', JSON.stringify(data.user));
       setUser(data.user);
       console.log('✅ Auth data saved successfully');
+      console.log('👤 User role:', data.user.role);
     } catch (err) {
       console.error('❌ Error saving auth data:', err);
       throw err;
     }
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<AuthResponse> => {
     try {
       setError(null);
       console.log('🔐 Attempting login for:', email);
       
       const response = await authService.login({ email, password });
       console.log('✅ Login successful');
+      console.log('👤 User role:', response.user.role);
       
       await saveAuthData(response);
+      return response;
     } catch (err: any) {
       console.error('❌ Login failed:', err);
       console.error('Error details:', err.response?.data);
@@ -91,18 +104,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (fullName: string, email: string, phoneNumber: string, password: string) => {
+  const register = async (
+    fullName: string,
+    email: string,
+    phoneNumber: string,
+    password: string,
+    role?: string,
+    businessName?: string,
+    businessAddress?: string
+  ) => {
     try {
       setError(null);
-      console.log('📝 Attempting registration for:', email);
+      console.log('🔐 Attempting registration for:', email);
+      console.log('👤 Role:', role);
       
       const response = await authService.register({
         fullName,
         email,
         phoneNumber,
         password,
+        role,
+        businessName,
+        businessAddress,
       });
       console.log('✅ Registration successful');
+      console.log('👤 User role:', response.user.role);
       
       await saveAuthData(response);
     } catch (err: any) {
