@@ -27,6 +27,9 @@ export default function Index() {
   const [loading, setLoading] = useState(false);
   const insets = useSafeAreaInsets();
 
+  // ------------------------
+  // EMAIL LOGIN WITH ROLE CHECK
+  // ------------------------
   const handleEmailLogin = async () => {
     if (!email || !password) {
       Alert.alert("Error", "Please fill all fields");
@@ -35,9 +38,11 @@ export default function Index() {
 
     setLoading(true);
     try {
-      const response = await login(email, password);
-      
-      // Check user role and navigate accordingly
+      const expectedRole = userType === "seller" ? "SELLER" : "USER";
+
+      const response = await login(email, password, expectedRole);
+
+      // Navigate based on role
       if (response.user.role === "SELLER") {
         router.replace("/(seller-tabs)/dashboard");
       } else {
@@ -50,6 +55,9 @@ export default function Index() {
     }
   };
 
+  // ------------------------
+  // PHONE LOGIN (ONLY USER)
+  // ------------------------
   const handlePhoneLogin = async () => {
     if (!phone || phone.length !== 10) {
       Alert.alert("Error", "Please enter a valid 10-digit phone number");
@@ -58,10 +66,9 @@ export default function Index() {
 
     setLoading(true);
     try {
-      // Send OTP
       const authService = await import("@/src/api/authService");
       await authService.authService.sendPhoneOtp(phone);
-      
+
       Alert.alert("Success", "OTP sent to your phone");
       router.push({
         pathname: "/otp",
@@ -77,7 +84,7 @@ export default function Index() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View className="flex-1 bg-background">
-        {/* USER/SELLER TOGGLE AT TOP */}
+        {/* USER/SELLER TOGGLE */}
         <View className="bg-background pt-14 px-6 pb-4">
           <View className="flex-row bg-card rounded-2xl p-1">
             <Pressable
@@ -201,7 +208,7 @@ export default function Index() {
               </>
             )}
 
-            {/* PHONE LOGIN - Only for Users */}
+            {/* PHONE LOGIN - Only Users */}
             {usePhone && userType === "user" && (
               <>
                 <Text className="text-muted mb-1">Phone Number</Text>
@@ -209,9 +216,7 @@ export default function Index() {
                   value={phone}
                   onChangeText={(text) => {
                     const digitsOnly = text.replace(/[^0-9]/g, "");
-                    if (digitsOnly.length <= 10) {
-                      setPhone(digitsOnly);
-                    }
+                    if (digitsOnly.length <= 10) setPhone(digitsOnly);
                   }}
                   placeholder="Enter phone number"
                   placeholderTextColor="#94a3b8"
@@ -236,7 +241,7 @@ export default function Index() {
               </>
             )}
 
-            {/* TOGGLE LOGIN - Only for Users */}
+            {/* TOGGLE LOGIN - Only Users */}
             {userType === "user" && (
               <Pressable
                 onPress={() => setUsePhone(!usePhone)}

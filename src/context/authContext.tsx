@@ -19,7 +19,11 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<AuthResponse>;
+  login: (
+    email: string,
+    password: string,
+    expectedRole?: "USER" | "SELLER" | "ADMIN"
+  ) => Promise<AuthResponse>;
   register: (
     fullName: string,
     email: string,
@@ -81,28 +85,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const login = async (email: string, password: string): Promise<AuthResponse> => {
+  // UPDATED LOGIN WITH ROLE CHECK
+  const login = async (
+    email: string,
+    password: string,
+    expectedRole?: "USER" | "SELLER" | "ADMIN"
+  ): Promise<AuthResponse> => {
     try {
       setError(null);
       console.log('🔐 Attempting login for:', email);
-      
+
       const response = await authService.login({ email, password });
       console.log('✅ Login successful');
       console.log('👤 User role:', response.user.role);
-      
+
+      // Role validation
+      if (expectedRole && response.user.role !== expectedRole) {
+        const msg = `No ${expectedRole.toLowerCase()} account found with these credentials`;
+        console.warn('⚠️ Role mismatch:', msg);
+        throw new Error(msg);
+      }
+
       await saveAuthData(response);
       return response;
     } catch (err: any) {
       console.error('❌ Login failed:', err);
       console.error('Error details:', err.response?.data);
-      
-      const message = err.response?.data?.message || 
-                     err.message || 
-                     'Login failed. Please check your connection and try again.';
+
+      const message =
+        err.message ||
+        err.response?.data?.message ||
+        'Login failed. Please check your connection and try again.';
       setError(message);
       throw new Error(message);
     }
   };
+
+  // ... rest of your code unchanged (register, loginWithPhone, logout, clearError)
 
   const register = async (
     fullName: string,
@@ -117,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null);
       console.log('🔐 Attempting registration for:', email);
       console.log('👤 Role:', role);
-      
+
       const response = await authService.register({
         fullName,
         email,
@@ -129,17 +148,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       console.log('✅ Registration successful');
       console.log('👤 User role:', response.user.role);
-      
+
       await saveAuthData(response);
     } catch (err: any) {
       console.error('❌ Registration failed:', err);
       console.error('Error details:', err.response?.data);
-      
-      const message = err.response?.data?.message || 
-                     err.response?.data?.errors?.email ||
-                     err.response?.data?.errors?.phoneNumber ||
-                     err.message ||
-                     'Registration failed. Please try again.';
+
+      const message =
+        err.response?.data?.message ||
+        err.response?.data?.errors?.email ||
+        err.response?.data?.errors?.phoneNumber ||
+        err.message ||
+        'Registration failed. Please try again.';
       setError(message);
       throw new Error(message);
     }
@@ -149,18 +169,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setError(null);
       console.log('📱 Attempting phone login for:', phoneNumber);
-      
+
       const response = await authService.verifyPhoneOtp(phoneNumber, otpCode);
       console.log('✅ Phone login successful');
-      
+
       await saveAuthData(response);
     } catch (err: any) {
       console.error('❌ Phone login failed:', err);
       console.error('Error details:', err.response?.data);
-      
-      const message = err.response?.data?.message || 
-                     err.message ||
-                     'OTP verification failed. Please try again.';
+
+      const message =
+        err.response?.data?.message ||
+        err.message ||
+        'OTP verification failed. Please try again.';
       setError(message);
       throw new Error(message);
     }
